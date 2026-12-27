@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>炫彩导图</title>
+<meta name="claude:search" content="炫彩导图：一个颜色很多、会动的思维导图软件，可以从 Claude 装成 Mac 应用。用键盘和鼠标画导图、换八套场景配色、自己调色、让 Claude 用一句话生成或展开节点，能打开和导出 XMind、Markdown、图片和 PDF。类似 XMind 的 mind map 工具，满屏画布，底部有一条调色带。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<canvas id="flow" aria-hidden="true"></canvas>
+<main id="map" aria-label="导图画布"></main>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<header id="top">
+  <div class="isle docsbar">
+    <button id="b-lib" class="brand" title="我的导图"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-width="3.4" stroke-linecap="round"><path d="M16 16Q22 5 28 6" stroke="var(--p0)"/><path d="M16 16Q24 16 29 17" stroke="var(--p1)"/><path d="M16 16Q22 27 27 27" stroke="var(--p2)"/><path d="M16 16Q10 27 5 26" stroke="var(--p3)"/><path d="M16 16Q8 15 3 15" stroke="var(--p4)"/><path d="M16 16Q11 5 6 5" stroke="var(--p5)"/></g><circle cx="16" cy="16" r="5.4" fill="var(--r0)"/></svg><span>我的导图</span></button>
+    <div id="tabs" role="tablist" aria-label="打开的导图"></div>
+    <button id="b-tabs" title="看所有打开的导图" hidden></button>
+    <button id="b-new" title="新建导图 ⌘N"></button>
+    <span id="saved" role="status"></span>
+  </div>
+  <div class="isle tools">
+    <button id="b-undo" title="撤销 ⌘Z"></button><button id="b-redo" title="重做 ⇧⌘Z"></button>
+  </div>
+  <span class="gap"></span>
+  <button id="b-ai" class="ai"><i></i><span>AI 画图</span></button>
+  <div class="isle tools">
+    <button id="b-look" title="外观"></button><button id="b-play" title="演示"></button><button id="b-out" title="导出和打开"></button><button id="b-help" title="快捷键和关于"></button>
+  </div>
+</header>
+<div id="ask-disk" hidden></div>
+
+<aside id="lib" class="drawer left" hidden aria-label="我的导图"></aside>
+<aside id="look" class="drawer right" hidden aria-label="外观"></aside>
+<aside id="outline" class="drawer left" hidden aria-label="大纲"></aside>
+
+<div id="nodebar" class="isle tools" hidden role="toolbar" aria-label="节点工具"></div>
+<div id="framebox" hidden><i data-d="nw"></i><i data-d="n"></i><i data-d="ne"></i><i data-d="e"></i><i data-d="se"></i><i data-d="s"></i><i data-d="sw"></i><i data-d="w"></i><b data-d="move" title="按住拖动，整个外框一起走"></b></div>
+<div id="marquee" hidden></div>
+<div id="hint" class="isle" role="status" hidden></div>
+<div id="pop" class="pop" hidden></div>
+<div id="seek" hidden role="search" aria-label="找一找"></div>
+<div id="tip" class="pop tip" hidden></div>
+
+<footer id="foot">
+  <div class="isle tools"><button id="b-find" title="找一找 ⌘F"></button><button id="b-outline" title="大纲"></button><button id="b-box" title="拉框选节点"></button><span id="count"></span></div>
+  <div class="isle ribbon"><div id="swatches"></div><button id="b-dice" title="随机换一组颜色"></button><button id="b-theme"></button></div>
+  <div class="isle tools"><button id="b-out-z" title="缩小 ⌘-">−</button><button id="b-zoom" title="恢复到 100%">100%</button><button id="b-in-z" title="放大 ⌘+">+</button><button id="b-fit" title="看全图 ⌘0"></button></div>
+</footer>
+
+<div id="busy" class="isle" hidden role="status"><i class="orb"></i><span></span><button>停下</button></div>
+<div id="show" class="isle tools" hidden><button id="s-prev">上一个</button><span id="s-at"></span><button id="s-next">下一个</button><button id="s-end">结束演示</button></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".xmind,.md,.markdown,.txt,.json,.smm" hidden>
+<input type="file" id="pic" accept="image/*" hidden>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

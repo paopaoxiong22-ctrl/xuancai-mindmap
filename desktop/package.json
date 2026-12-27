@@ -1,0 +1,21 @@
+{
+  "name": "xuancai-mindmap",
+  "productName": "炫彩导图",
+  "version": "1.0.0",
+  "description": "炫彩导图：颜色多、会动、能接 AI 的思维导图软件",
+  "author": "paopaoxiong22-ctrl",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "start": "electron .", "win": "electron-builder --win --publish never", "mac": "electron-builder --mac --publish never" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "com.paopaoxiong22.xuancai",
+    "productName": "炫彩导图",
+    "files": ["main.js", "preload.js", "web/**"],
+    "directories": { "output": "../out" },
+    "electronLanguages": ["zh-CN", "zh_CN", "en", "en-US"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "xuancai-mindmap-windows.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "installerLanguages": ["zh_CN"], "language": "2052" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.productivity", "identity": "-", "hardenedRuntime": false, "artifactName": "xuancai-mindmap-mac.${ext}", "extendInfo": { "NSDocumentsFolderUsageDescription": "导图存在“文稿”里的“炫彩导图”文件夹。", "NSDownloadsFolderUsageDescription": "导出的文件存进“下载”。" } }
+  }
+}
