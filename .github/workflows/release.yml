@@ -1,0 +1,19 @@
+name: 把打好的包放到下载页
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: '版本号，例如 v1.0.0', required: true }
+      run: { description: 'Windows 和安卓包来自哪次打包（运行编号）', required: true }
+      mac: { description: 'Mac 包来自哪次打包（运行编号）', required: true }
+permissions: { contents: write, actions: read }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', V: '${{ inputs.version }}', RUN: '${{ inputs.run }}', MAC: '${{ inputs.mac }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh run download "$RUN" -n win -n android -D files
+          gh run download "$MAC" -n mac -D files/mac
+          find files -type f | xargs ls -la
+          gh release create "$V" --target "$GITHUB_SHA" $(find files -type f -name 'xuancai-mindmap-*') --title "炫彩导图 $V" --notes-file docs/release.md
