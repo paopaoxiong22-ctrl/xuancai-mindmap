@@ -4,7 +4,9 @@ permissions: { contents: read }
 jobs:
   try:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { gpu: [swiftshader_indirect, swangle_indirect, guest] } }
+    env: { GPU: '${{ matrix.gpu }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

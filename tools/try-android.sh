@@ -7,13 +7,14 @@ IMG='system-images;android-34;google_apis;x86_64'
 ls "$ANDROID_HOME/licenses"
 sdkmanager --install emulator platform-tools "$IMG" < /dev/null | tr '\r' '\n' | tail -1 || exit 1
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
-nohup emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 > emu.log 2>&1 &
+nohup emulator -avd t -no-window -no-audio -no-boot-anim -gpu ${GPU:-swiftshader_indirect} -no-snapshot -memory 4096 > emu.log 2>&1 &
 emulator -list-avds; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
 adb() { timeout 60 "$ANDROID_HOME/platform-tools/adb" "$@"; } # 哪一步卡住都不等超过一分钟
 date; sleep 15
 P=com.paopaoxiong22.xuancai
 adb install out/xuancai-mindmap-android.apk || exit 1
-adb logcat -c; adb shell am start -n $P/.MainActivity; sleep 25
+for k in animator_duration_scale window_animation_scale transition_animation_scale; do adb shell settings put global $k 0; done # 软件显卡扛不住动画，关掉
+adb logcat -c; adb shell am start -n $P/.MainActivity; sleep 14
 adb shell wm size; adb shell dumpsys package com.google.android.webview | grep -m1 versionName
 mkdir -p smoke
 shot() { adb exec-out screencap -p > smoke/$1.png; python3 -c "import PIL" 2>/dev/null || pip install -q pillow; python3 -c "
