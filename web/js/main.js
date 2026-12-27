@@ -2103,6 +2103,7 @@ async function boot(kept) {
   const docs = await store.list().catch(() => [])
   if (!first) { const d = docs.find(x => x.id === settings.last) || docs[0]; if (d) first = await store.load(d.id).catch(() => null) }
   if (first) show(first); else show(make(PHONE ? phoneWelcome() : welcome()), { fit: true })
+  if (PHONE) await cleanTabs() // 手机可能刚打开就被系统重开一次，留下没有图的标签
   if (found) setTimeout(backAgain, 700); else if (store.bad?.length) toast(`有 ${store.bad.length} 个导图文件读不了，在“我的导图”里能看到是哪个。`)
   window.claude?.use?.('downloads').then(d => { downloads = d }).catch(() => {})
   initAI().then(ok => { if (ok && !$('look').hidden) drawLook() })

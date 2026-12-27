@@ -16,18 +16,18 @@ adb install out/xuancai-mindmap-android.apk || exit 1
 adb logcat -c; adb shell am start -n $P/.MainActivity; sleep 25
 adb shell wm size; adb shell dumpsys package com.google.android.webview | grep -m1 versionName
 mkdir -p smoke
-shot() { adb exec-out screencap -p > smoke/$1.png; python3 -c "import PIL" 2>/dev/null || pip install -q pillow; python3 - "$1" <<'PY'
-import sys,base64,io
+shot() { adb exec-out screencap -p > smoke/$1.png; python3 -c "import PIL" 2>/dev/null || pip install -q pillow; python3 -c "
+import base64,io
 from PIL import Image
-im=Image.open(f'smoke/{sys.argv[1]}.png').convert('RGB'); im.thumbnail((420,1000)); b=io.BytesIO(); im.save(b,'JPEG',quality=60); print('SHOT'+sys.argv[1],base64.b64encode(b.getvalue()).decode())
-PY
-}
+im=Image.open('smoke/$1.png').convert('RGB'); im.thumbnail((420,1000)); b=io.BytesIO(); im.save(b,'JPEG',quality=60); print('SHOT$1',base64.b64encode(b.getvalue()).decode())"; }
+tap() { adb shell input tap "$1" "$2"; sleep "${3:-2}"; }
 shot 1
-# 双击空白处放主题，打字，返回收键盘
-adb shell 'input tap 540 1750; sleep 0.05; input tap 540 1750'; sleep 4; adb shell input text hello; sleep 2; shot 2
-adb shell input keyevent BACK; sleep 2; adb shell input tap 540 420; sleep 2
-adb shell input tap 100 200; sleep 3; shot 3
-adb shell input keyevent BACK; sleep 2; shot 4
-adb shell am force-stop $P; adb shell am start -n $P/.MainActivity; sleep 12; shot 5
-adb shell dumpsys window | grep -m1 mCurrentFocus
+tap 637 859; shot 2              # 选中“点一点”
+tap 500 2068 4; shot 3           # 加下级，键盘出来
+adb shell input text hello; sleep 2; shot 4
+tap 900 330 2; shot 5            # 点空白处写好
+tap 902 2250 2; shot 6           # 导出菜单
+adb shell input keyevent BACK; sleep 2; shot 7
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity; sleep 12; shot 8
 adb logcat -d | grep -i "chromium\|AndroidRuntime\|$P" | grep -i "error\|exception\|fatal\|console" | cut -c1-300 | tail -25
+kill %1 2>/dev/null; exit 0
