@@ -2,12 +2,13 @@
 # 开一台模拟手机，装上安装包，点几下，再截图。只在 GitHub 的机器上跑。
 set -uo pipefail
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 IMG='system-images;android-34;google_apis;x86_64'
 ls "$ANDROID_HOME/licenses"
-sdkmanager --install emulator platform-tools "$IMG" < /dev/null | tail -3 || exit 1
+sdkmanager --install emulator platform-tools "$IMG" < /dev/null | tr '\r' '\n' | tail -1 || exit 1
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6 --force
 nohup emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 > emu.log 2>&1 &
-timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
+emulator -list-avds; timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
 sleep 15
 P=com.paopaoxiong22.xuancai
 adb install out/xuancai-mindmap-android.apk || exit 1
