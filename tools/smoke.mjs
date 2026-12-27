@@ -29,6 +29,8 @@ await p.click('#b-out'); await w(400); await p.locator('#pop').getByText('导出
 await p.click('#b-help'); await w(600); await p.screenshot({ path: path.join(T, '2.png') })
 const made = fs.readdirSync(path.join(home, 'downloads')), kept = fs.readdirSync(path.join(home, 'documents', '炫彩导图'))
 console.log({ made, kept, errs })
+// 小图写进日志，不用下载就能看
+for (const i of [1, 2]) console.log(`SHOT${i} ` + (await p.evaluate(async b => { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const c = document.createElement('canvas'); c.width = 900; c.height = Math.round(900 * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .6).split(',')[1] }, fs.readFileSync(path.join(T, i + '.png'), 'base64'))))
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {})
 await w(500).catch(() => {}); await app.close().catch(() => {})
 if (errs.length || !made.some(f => f.endsWith('.xmind')) || !kept.some(f => f.endsWith('.json'))) process.exit(1)
