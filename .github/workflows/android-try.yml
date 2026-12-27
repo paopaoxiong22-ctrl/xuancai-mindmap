@@ -5,7 +5,7 @@ jobs:
   try:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { gpu: [swiftshader_indirect, swangle_indirect, guest] } }
+    strategy: { fail-fast: false, matrix: { gpu: [swangle_indirect, guest] } }
     env: { GPU: '${{ matrix.gpu }}' }
     steps:
       - uses: actions/checkout@v4

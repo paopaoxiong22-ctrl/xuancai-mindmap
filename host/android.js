@@ -22,6 +22,6 @@ window.__host = {
   os: 'android', share: f => A.share(f.id),
   ai: { has: async () => !!A.getKey(), set: async k => { await check(make(k)); if (!A.setKey(k)) throw err('no_store') }, clear: async () => { A.setKey('') } },
   // 返回键：先收起开着的东西，都没有了才退出
-  back() { const o = ['#dlg[open]', '#pop', '#seek', '#look', '#lib', '#outline'].map(q => document.querySelector(q)).find(e => e && !e.hidden); if (document.body.classList.contains('showing')) { document.getElementById('s-end').click(); return true } if (!o) return false; if (o.id === 'dlg') o.close(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), o.hidden = true; return true }
+  back() { const o = ['#dlg[open]', '#pop', '#seek', '#look', '#lib', '#outline'].map(q => document.querySelector(q)).find(e => e && !e.hidden); if (document.body.classList.contains('showing')) { document.getElementById('s-end').click(); return true } if (!o) return false; if (o.id === 'dlg') o.close(); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), o.hidden = true; return true }
 }
 window.claude = { use: async k => k === 'downloads' ? downloads : k === 'sample' ? A.getKey() ? sample : null : null }
