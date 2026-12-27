@@ -93,7 +93,7 @@ XMind 是它的公司的商标，这个软件和 XMind 没有关系，只是能�
 
 - `web/` 是软件本身，`desktop/` 是 Windows 和 Mac 的外壳（Electron），`android/` 是安卓的外壳，`host/` 把外壳的能力接给软件。
 - 本机运行桌面版：`npm ci && node tools/build.mjs mac`（Windows 用 `win`），再到 `desktop/` 里 `npm ci && npm start`。
-- 推送 `v` 开头的标签，GitHub 会自动打包三个版本并放到下载页。
+- 在 Actions 里运行“打包三个版本”，填上版本号，就会打包并放到下载页。
 - `android/debug.keystore` 是公开的安装签名，只为让新版能盖着旧版装，不能证明安装包是谁做的。
 
 </details>
