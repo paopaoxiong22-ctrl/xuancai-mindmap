@@ -252,3 +252,15 @@ dialog a{color:inherit}
 .phone dialog{padding:18px;max-height:calc(100vh - 28px)}.phone #framebox i{width:22px;height:22px;margin:-12px}.phone #framebox i::after{inset:-14px}
 .phone #map,.phone #map *{touch-action:none}.phone input,.phone textarea{font-size:16px}
 .phone button:hover{background:none}.phone .pri:hover,.phone .ai:hover{background-color:unset}
+
+/* Obsidian 里：标签页和名字由它管；放在笔记里的图只看不改 */
+.obsidian #tabs,.obsidian #b-tabs{display:none!important}
+.embed #top,.embed #foot,.embed #nodebar,.embed #hint,.embed #toast,.embed #ask-disk,.embed #fx,.embed #flow{display:none!important}
+.obsidian #foot{bottom:34px}
+@media(max-width:1000px){.obsidian #b-theme{display:none}}
+@media(max-width:760px){.obsidian #swatches .sw:nth-child(n+6):not(:last-child){display:none}}
+@media(max-width:620px){.obsidian .ai span{display:none}.obsidian .ai{padding:0 14px}}
+@media(max-width:540px){.obsidian #swatches .sw:nth-child(n+3):not(:last-child),.obsidian #b-out-z,.obsidian #b-in-z,.obsidian #b-zoom{display:none}}
+.obsidian .docsbar{flex:none}.obsidian #toast button{white-space:nowrap;flex:none}.obsidian #toast,.obsidian #busy{bottom:98px}
+@media(max-width:470px){.obsidian #top .tools:has(#b-undo){display:none}}
+@media(max-width:360px){.obsidian #b-play,.obsidian #b-box{display:none}}

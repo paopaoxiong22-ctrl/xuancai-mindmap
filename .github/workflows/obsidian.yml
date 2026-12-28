@@ -1,0 +1,20 @@
+name: 打包 Obsidian 插件
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: '放到哪个版本的下载页，例如 v1.0.0', required: true }
+permissions: { contents: write }
+jobs:
+  obsidian:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', V: '${{ inputs.version }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts && node tools/build-obsidian.mjs && node --check obsidian/xuancai-mindmap/main.js
+      - run: cd obsidian && zip -r ../xuancai-mindmap-obsidian.zip xuancai-mindmap && sha256sum xuancai-mindmap/*
+      - run: gh release upload "$V" xuancai-mindmap-obsidian.zip --clobber
+      - run: |
+          cp docs/release.md notes.md
+          gh release edit "$V" --notes-file notes.md

@@ -17,7 +17,9 @@ export class DiskStore {
   path(name) { return DIR + '/' + name }
   async list() {
     const out = [], seen = new Set(), bad = []
-    for (const e of await this.fs.readdir(DIR)) {
+    // 复制出来的文件里编号相同：已经打开过的那个文件留着原来的编号，不然存的时候会写错文件
+    const all = (await this.fs.readdir(DIR)).sort((a, b) => a.name.length - b.name.length), names = new Set(all.map(e => e.name))
+    for (const e of all) {
       if (!e.isFile || e.name.startsWith('.') || !e.name.endsWith('.json')) continue
       try {
         const st = await this.fs.stat(this.path(e.name))
@@ -29,7 +31,8 @@ export class DiskStore {
           this.cache.set(e.name, hit)
         }
         let doc = hit.doc
-        if (seen.has(doc.id)) doc = hit.doc = { ...doc, id: doc.id + '-' + e.name } // 在访达里复制出来的文件
+        const own = this.files.get(doc.id)
+        if (seen.has(doc.id) || own && own !== e.name && names.has(own)) doc = hit.doc = { ...doc, id: doc.id + '-' + e.name } // 在访达里复制出来的文件
         doc.title = e.name.slice(0, -5)
         seen.add(doc.id)
         this.files.set(doc.id, e.name)
@@ -47,6 +50,9 @@ export class DiskStore {
     this.seen.set(id, { m, u: d.updated })
     return d
   }
+  // 外面（同步、别的窗口、笔记软件里）改名或改内容时用
+  idOf(name) { for (const [id, n] of this.files) if (n === name) return id }
+  renamed(a, b) { const id = this.idOf(a); if (id) this.files.set(id, b); this.cache.delete(a); return id }
   async #time(f) { try { return (await this.fs.stat(this.path(f))).mtimeMs } catch { return 0 } }
   save(doc) { return this.queue = this.queue.catch(() => {}).then(() => this.#write(doc)) }
   async #write(doc) {

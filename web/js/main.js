@@ -223,7 +223,8 @@ const spread = (list, out = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 }) => {
 }
 let flight = 0, acts = null // acts：演示时的站点
 function fly(box, { ms = 520, max = 1.25, pad = [84, 60, 88, 60] } = {}) {
-  if (!acts && innerWidth > 1000) pad = [pad[0], pad[1] + ($('look').hidden ? 0 : 340), pad[2], pad[3] + ($('lib').hidden && $('outline').hidden ? 0 : 340)]
+  if (HOST?.embed) pad = [18, 18, 18, 18]
+  else if (!acts && innerWidth > 1000) pad = [pad[0], pad[1] + ($('look').hidden ? 0 : 340), pad[2], pad[3] + ($('lib').hidden && $('outline').hidden ? 0 : 340)]
   if (box.r < box.l) return
   const W = innerWidth - pad[1] - pad[3], H = innerHeight - pad[0] - pad[2]
   const s = Math.min(max, W / (box.r - box.l), H / (box.b - box.t)), v = mm.view
@@ -283,15 +284,17 @@ function capture() {
   doc.view = { scale: mm.view.scale, x: mm.view.x, y: mm.view.y, w: innerWidth, h: innerHeight }
 }
 async function saveNow() {
-  if (!doc || moving) return
+  if (!doc || moving || HOST?.embed) return
   if (loading) { if (dirty) saveSoon(); return }
   capture()
+  if (HOST?.obsidian && !dirty) { if (doc.gone || !mark || sameDoc(doc) === mark.sig) return; dirty = true } // 没改过就不写文件，免得同步软件忙
   const was = doc, to = store, news = dirty
   if (dirty) doc.updated = Date.now()
   dirty = false
   try {
     if (news) await keepOld(was, to)
     await to.save(was)
+    if (doc === was) tellHost(was)
     if (!dirty && to.kind !== 'memory') dropDraft(was.id)
     unsaved(false)
   } catch (e) {
@@ -344,7 +347,7 @@ async function keepOld(d, st) {
   m.kept = Date.now()
   try { await st.keep(JSON.parse(old)) } catch (e) { console.warn('旧版本没留成', e) }
 }
-const saveSettings = later(() => store.saveSettings(settings).catch(console.warn), 500)
+const saveSettings = later(() => HOST?.embed || store.saveSettings(settings).catch(console.warn), 500)
 
 // 存不上才说话；没存进 Mac 的文件夹时，“我的导图”上有个小点
 function unsaved(bad) {
@@ -358,6 +361,7 @@ const titleBox = h('input', { id: 'title', 'aria-label': '导图名字，点一�
 let tabSig = ''
 function drawTabs() {
   if (!doc) return
+  if (HOST?.obsidian) settings.tabs = [{ id: doc.id, title: doc.title }] // 标签页由 Obsidian 管
   const at = settings.tabs.find(t => t.id === doc.id)
   if (at) at.title = doc.title; else settings.tabs.push({ id: doc.id, title: doc.title })
   const sig = JSON.stringify([doc.id, settings.tabs])
@@ -435,7 +439,10 @@ function show(d, { enter = true, fit = false } = {}) {
   mm.setData(d.root)
   mm.render(after)
   saveSettings()
+  tellHost(d)
 }
+// 在 Obsidian 里：告诉插件现在开的是哪个文件，标签页的名字跟着变
+const tellHost = d => { const n = HOST?.at && store.files?.get(d.id); if (n) HOST.at(n) }
 async function openDoc(id) {
   await saveSoon.now()
   const d = await store.load(id).catch(() => null)
@@ -467,13 +474,14 @@ function roomX() {
   for (const d of drawers) if (!$(d).hidden) { const b = $(d).getBoundingClientRect(); if ($(d).classList.contains('left')) L = Math.max(L, b.width + 14); else R = Math.min(R, innerWidth - b.width - 14) }
   return R - L > 200 ? [L, R] : [0, innerWidth]
 }
+const LOW = HOST?.obsidian ? 90 : 70 // 底部颜色条占的高度
 function float(p, r, above) {
   p.style.left = '0'; p.style.top = '0'
   const w = p.offsetWidth, H = p.offsetHeight
   let y = above ? r.top - H - 12 : r.bottom + 10
   if (above && y < 74) y = r.bottom + 14
-  if (y + H > innerHeight - (above ? 70 : 8)) y = r.top - H - 10
-  y = Math.max(above ? 74 : 8, Math.min(innerHeight - (above ? 70 : 8) - H, y))
+  if (y + H > innerHeight - (above ? LOW : 8)) y = r.top - H - 10
+  y = Math.max(above ? 74 : 8, Math.min(innerHeight - (above ? LOW : 8) - H, y))
   const [L, R] = above ? roomX() : [0, innerWidth]
   p.style.left = Math.max(L + 10, Math.min(R - w - 10, (r.left + r.right) / 2 - w / 2)) + 'px'
   p.style.top = y + 'px'
@@ -484,7 +492,7 @@ const cut = () => { const p = $('pop'); p.classList.toggle('cut', p.scrollHeight
 // 从节点小条上打开的弹窗：不盖住节点和小条，也不压到底部的颜色条；实在放不下就变矮，在里面滚
 function floatBeside(p, keep) {
   p.style.left = p.style.top = '0'; p.style.maxHeight = ''
-  const w = p.offsetWidth, H = p.offsetHeight, G = 10, floor = innerHeight - 8, foot = $('foot').offsetHeight && !acts ? innerHeight - 70 : floor
+  const w = p.offsetWidth, H = p.offsetHeight, G = 10, floor = innerHeight - 8, foot = $('foot').offsetHeight && !acts ? innerHeight - LOW : floor
   const k = { l: Math.max(keep.left, 0), r: Math.min(keep.right, innerWidth), t: Math.max(keep.top, 8), b: Math.min(keep.bottom, floor) }
   const midX = Math.max(8, Math.min(innerWidth - w - 8, (k.l + k.r) / 2 - w / 2)), midY = b => Math.max(8, Math.min(b - H, (k.t + k.b) / 2 - H / 2))
   const put = (x, y, max) => { p.style.left = x + 'px'; p.style.top = y + 'px'; if (max) p.style.maxHeight = max + 'px' }
@@ -1896,7 +1904,7 @@ async function help() {
   dialog(h('h2', {}, '炫彩导图'), h('div', { className: 'keys' }, (PHONE ? FINGERS : KEYS).map(([k, t]) => h('div', {}, h('span', {}, t), h('kbd', {}, k)))),
     h('h3', {}, '关于'), h('p', {}, '画图的底子来自开源项目 ', h('a', { href: 'https://github.com/wanglin2/mind-map', target: '_blank', rel: 'noopener' }, 'SimpleMindMap（思绪思维导图，wanglin2/mind-map）'), '，按 MIT 许可证使用。配色、动效、AI 和文件管理是自己做的。'), lic,
     h('div', { className: 'act' }, HOST?.ai && btn('AI 设置', aiKey), btn('看入门导图', () => { closeDialog(); newDoc(PHONE ? phoneWelcome() : welcome(), { fit: true }) }), btn('关上', closeDialog, 'pri')))
-  lic.textContent = await fetch('vendor/LICENSE-simple-mind-map.txt').then(r => r.ok ? r.text() : Promise.reject()).catch(() => 'The MIT License (MIT)\nCopyright (c) 2021-2023 The MindMap Team')
+  lic.textContent = HOST?.license || await fetch('vendor/LICENSE-simple-mind-map.txt').then(r => r.ok ? r.text() : Promise.reject()).catch(() => 'The MIT License (MIT)\nCopyright (c) 2021-2023 The MindMap Team')
 }
 
 /* ================= 按键和按钮 ================= */
@@ -1923,7 +1931,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('pop').hidden) closePop(); else drawers.forEach(d => { $(d).hidden = true }); return }
   if (!(e.metaKey || e.ctrlKey) || $('dlg').open) return
   const typing = e.target.matches('input,textarea') || editor.editing(), k = e.key.toLowerCase()
-  const map = { s: run.save, o: run.open, e: run.png, j: run.grow, k: run.map, d: todoKey, f: run.find, b: run.bold, 0: run.fit, '=': () => run.zoom(1.2), '+': () => run.zoom(1.2), '-': () => run.zoom(1 / 1.2), ...(HOST?.os === 'win' && { n: () => newDoc(), l: () => toggle('lib'), enter: present }) }
+  const map = { s: run.save, o: run.open, e: run.png, j: run.grow, k: run.map, d: todoKey, f: run.find, b: run.bold, 0: run.fit, '=': () => run.zoom(1.2), '+': () => run.zoom(1.2), '-': () => run.zoom(1 / 1.2), ...(HOST?.os === 'win' && !HOST.obsidian && { n: () => newDoc(), l: () => toggle('lib'), enter: present }) }
   const edit = { z: e.shiftKey ? run.redo : run.undo, y: run.redo, c: () => copy(), x: () => copy(true), '/': run.fold }
   const f = map[k] || (!typing && edit[k])
   if (f) { e.preventDefault(); e.stopImmediatePropagation(); f() }
@@ -2090,6 +2098,7 @@ async function offerInstall() {
 /* ================= 开场 ================= */
 let found = 0
 async function boot(kept) {
+  if (HOST?.obsidian) return bootNote()
   wire()
   await store.open()
   found = await recover(store).catch(() => 0)
@@ -2109,6 +2118,48 @@ async function boot(kept) {
   initAI().then(ok => { if (ok && !$('look').hidden) drawLook() })
   if (HOST) HOST.flush = () => { if (editor.editing()) editor.commit(); return saveSoon.now() }
   window.claude?.hot?.snapshot?.(() => { capture(); return { doc } })
+}
+// Obsidian 插件里：一个标签页开一张图，文件都在笔记库里
+async function bootNote() {
+  document.body.classList.add('obsidian'); if (HOST.embed) document.body.classList.add('embed')
+  wire()
+  desktop = await window.claude.use('desktop')
+  store = new DiskStore(desktop)
+  store.onClash = () => toast('这张图在别处也改过。那一份留在“历史版本”里了。')
+  await store.open()
+  if (HOST.recover()) found = await recover(store).catch(() => 0)
+  const s = await store.settings().catch(() => null)
+  if (s) settings = { ...settings, ...s }
+  if (HOST.embed) settings = { ...settings, motion: false, flow: false, drift: false }
+  feel()
+  const name = HOST.first(), at = async n => { let id = store.idOf(n); if (!id) { await store.list(); id = store.idOf(n) } return id && await store.load(id).catch(() => null) }
+  const d = await at(name)
+  if (!d) return HOST.broken('这个文件读不了，里面不是炫彩导图的内容，或者已经损坏。')
+  show(d, HOST.embed ? { enter: false, fit: true } : {})
+  if (found) setTimeout(backAgain, 700)
+  initAI().then(ok => { if (ok && !$('look').hidden) drawLook() })
+  HOST.flush = () => { if (editor.editing()) editor.commit(); return saveSoon.now() }
+  HOST.open = async n => {
+    if (doc && store.files.get(doc.id) === n) return
+    busy?.abort()
+    await HOST.flush()
+    const d = await at(n); if (d) show(d); else HOST.broken('这个文件读不了，里面不是炫彩导图的内容，或者已经损坏。')
+  }
+  HOST.renamed = (a, b) => { if (store.renamed(a, b) === doc?.id) { doc.title = b.slice(0, -5); if (mark) { mark.sig = sameDoc(doc) } drawTabs() } }
+  HOST.settings = s => { const { last, tabs, ...rest } = s; settings = { ...settings, ...rest, ...(HOST.embed && { motion: false, flow: false, drift: false }) }; feel(); if (!$('look').hidden) drawLook() }
+  // 文件在外面被删掉：不再往回存，免得又冒出来
+  HOST.gone = (n, here) => { const id = store.idOf(n); store.files.delete(id); store.cache.delete(n); if (here || id === doc?.id) { saveSoon.stop(); jotSoon.stop(); dirty = false; if (doc) doc.gone = true; dropDraft(id) } if (!$('lib').hidden) drawLib() }
+  // 文件在外面变了（同步过来的，或另一个标签页改的）：这边没有没存的改动，就换成新的
+  HOST.outside = later(async n => {
+    if (!doc || store.files.get(doc.id) !== n || dirty || loading || busy || editor.editing()) return
+    const was = store.seen.get(doc.id), d = await store.load(doc.id).catch(() => null)
+    if (!d || dirty || d.updated === doc.updated) { if (d && dirty && was) store.seen.set(doc.id, was); return }
+    d.view = { scale: mm.view.scale, x: mm.view.x, y: mm.view.y, w: innerWidth, h: innerHeight }
+    show(d, { enter: false, fit: HOST.embed })
+  }, 500)
+  // 标签页藏着时大小是零，露出来再摆正
+  let had = innerWidth > 0
+  addEventListener('resize', () => { const now = innerWidth > 0; if (now && (!had || HOST.embed)) setTimeout(() => fitAll(0), 60); had = now })
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data)
 if (location.hash === '#test') window.__t = { get mm() { return mm }, get doc() { return doc }, get store() { return store }, get settings() { return settings }, show, newDoc, setLook, exportAs, openFile, aiMap, aiGrow, aiPaint, resolve, skin, fitAll, initAI, scrub, THEMES, openPanel, closePop, hasFont, get frames() { return frames }, get free() { return free }, addLoose, splitOff, joinCentre, ringUp, openFrame, get links() { return links }, drawTabs, removePicked, putBack, lineOf, get panel() { return panel }, get seek() { return seek }, pastOf, saveNow, tickTodo, flipTodo }

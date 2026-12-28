@@ -1,4 +1,4 @@
-// 把 web/ 里的软件配上外壳：node tools/build.mjs mac | win | android
+// 把 web/ 里的软件配上外壳：node tools/build.mjs mac | win | android（Obsidian 插件用 tools/build-obsidian.mjs）
 import { build } from 'esbuild'
 import fs from 'node:fs'
 import path from 'node:path'
