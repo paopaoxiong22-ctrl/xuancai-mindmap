@@ -544,14 +544,16 @@ function sprout(cmd) {
   mm.execCommand(cmd)
   if (PHONE) setTimeout(() => { if (one() && one().uid !== was) editor.edit() }, 160)
 }
+// Obsidian 里：节点文字或备注里的第一个双链
+const linkIn = n => HOST?.openNote && n && /\[\[([^\]|]+)/.exec(n.getData('text') + '\n' + (n.getData('note') || ''))?.[1].trim()
 function placeBar() {
   const bar = $('nodebar'), list = picked(), n = list[0], many = list.length > 1
   if (!n || editor?.editing() || busy || document.body.classList.contains('showing')) { bar.hidden = true; return }
   const r = union(list), [L, R] = roomX()
   if (!PHONE && (r.right < L + 12 || r.left > R - 12 || r.bottom < 60 || r.top > innerHeight - 40)) { bar.hidden = true; return }
-  const kind = many ? 'many' : n.isRoot ? 'root' : n.isGeneralization ? 'sum' : 'one'
-  if (bar.hidden || bar.dataset.kind !== kind) {
-    bar.dataset.kind = kind
+  const kind = many ? 'many' : n.isRoot ? 'root' : n.isGeneralization ? 'sum' : 'one', look = kind + (many || !linkIn(n) ? '' : '+')
+  if (bar.hidden || bar.dataset.kind !== look) {
+    bar.dataset.kind = look
     bar.replaceChildren(...[
       many ? h('button', { type: 'button', className: 'glow', onclick: () => ringUp() }, '框在一起') : h('button', { type: 'button', className: 'glow', onclick: e => aiMenu(e.currentTarget) }, 'AI 往下想'),
       PHONE && !many && btn('改字', () => editor.edit()),
@@ -562,6 +564,7 @@ function placeBar() {
       kind === 'one' || many ? h('button', { type: 'button', id: 'n-todo', title: '待办 ⌘D', html: icon('todo'), onclick: () => flipTodo() }) : null,
       ...[['text', '文字'], ['color', '颜色'], kind !== 'sum' && ['line', '连线'], ['frame', '外框']].filter(Boolean).map(([k, t]) => btn(t, () => panel?.kind === k ? closePop() : openPanel(k))),
       !many && btn('表情', e => emojiPop(e.currentTarget)),
+      !many && linkIn(n) && btn('打开笔记', () => HOST.openNote(linkIn(one()))),
       !many && h('button', { type: 'button', title: '备注', html: icon('note'), onclick: () => noteEditor(one()) }),
       h('button', { type: 'button', title: '更多', html: icon('more'), onclick: e => nodeMenu(e.currentTarget.getBoundingClientRect(), picked()[0]) })
     ].filter(Boolean))
@@ -1300,6 +1303,7 @@ function nodeMenu(rect, n) {
   const g = n.isGeneralization, many = active().length > 1
   pop(rect, menu([
     ['复制', () => copy(), '⌘C'], ['剪切', () => copy(true), '⌘X', !n.isRoot], '-',
+    HOST?.pickNote && !g && !many && ['连到一篇笔记', () => HOST.pickNote(l => { const m = mm.renderer.findNodeByUid(n.uid), t = m && m.getData('text'); if (m) { mm.execCommand('SET_NODE_TEXT', m, /^(\s*|新想法|新分支|中心主题)$/.test(t) ? l : t + ' ' + l); mm.render(() => placeBar()) } })],
     ['加网页链接', () => linkEditor(n)], ['放图片', () => pickPicture(n)], n.getData('image') && ['去掉图片', () => mm.execCommand('SET_NODE_IMAGE', n, { url: '', title: '', width: 0, height: 0 })],
     ['连一条线到别处', () => { mm.associativeLine.createLineFromActiveNode(); toast(LINKTIP) }, '', !g],
     !g && picked().some(x => !x.isRoot) && [picked().every(x => x.isRoot || isTodo(x.nodeData.data)) ? '去掉待办框' : '加待办框', () => flipTodo()],

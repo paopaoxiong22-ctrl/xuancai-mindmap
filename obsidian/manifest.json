@@ -1,9 +1,9 @@
 {
   "id": "xuancai-mindmap",
   "name": "炫彩导图",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.8.7",
-  "description": "颜色多、会动、能接 AI 的思维导图。导图就是笔记库里的文件，笔记也能一键变成导图。",
+  "description": "颜色多、会动、能接 AI 的思维导图。导图就是笔记库里的 MD 文档，笔记也能一键变成导图。",
   "author": "paopaoxiong22-ctrl",
   "authorUrl": "https://github.com/paopaoxiong22-ctrl/xuancai-mindmap",
   "isDesktopOnly": true

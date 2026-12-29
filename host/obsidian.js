@@ -15,6 +15,7 @@ const fs = { ...B.fs, writeFile: async (p, d, ...a) => B.fs.writeFile(p, typeof 
 const desktop = { fs, shell: B.shell, permissions: { state: async () => 'granted', request: async () => {}, manage: async () => {} } }
 window.__host = {
   os: B.os, obsidian: true, embed: B.embed, first: B.first, recover: B.recover, license: B.license,
+  openNote: n => B.openNote(n), pickNote: f => B.pickNote(f),
   at: name => B.at(name), broken: why => B.broken(why),
   ai: { has: async () => !!B.key.get(), set: async k => { await check(make(k)); B.key.set(k) }, clear: async () => B.key.set('') }
 }
